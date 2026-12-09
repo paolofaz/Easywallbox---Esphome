@@ -13,6 +13,7 @@ This project integrates EasyWallbox into ESPHome and Home Assistant through a Bl
 - ESP32‑S3 development board (the YAML is configured for an 8 MB flash ESP32‑S3 and ESP-IDF)
 - EasyWallbox (eSolutions Charging), accessible over BLE
 - A Wi-Fi network and Home Assistant with the ESPHome integration
+- A current ESPHome Device Builder or CLI (use the current 2026.11 release or newer). The YAML uses encrypted OTA and current ESP32 and native API options.
 - **An installed and enabled DPM system for the Start-Stop behavior described below.** This firmware currently pauses by setting the DPM limit to zero. It is **not yet a supported solution for charging control with DPM disabled or without a DPM meter**.
 
 ---
@@ -97,10 +98,9 @@ substitutions:
 
 Choose the power limits based on the charger, installed wiring and supply contract. These UI limits do **not** replace proper electrical protection.
 
-3. Validate/compile in ESPHome and install on the ESP32-S3. Once the device is online, add it to Home Assistant using the ESPHome integration.
+3. Validate and compile in ESPHome. For a first installation, flash the ESP32-S3 over USB. Once the device is online, add it to Home Assistant via the ESPHome integration and supply the same native API encryption key.
 
-
-The ESPHome device uses the configured native encrypted API. The encryption key must be valid for both the ESPHome device and the Home Assistant connection.
+The bundled YAML also requires [encrypted OTA](https://esphome.io/components/ota/esphome/#encryption), reusing `api_key`. If upgrading a device whose installed firmware does not already offer encrypted OTA (for example, pre-2026.9 firmware), install this configuration over USB rather than weakening the OTA settings.
 
 ---
 
