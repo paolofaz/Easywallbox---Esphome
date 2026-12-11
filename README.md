@@ -126,17 +126,17 @@ The normal DPM requirements and power limits apply equally to both interfaces. U
 
 #### Web authentication (optional, recommended)
 
-Authentication is enabled in the supplied YAML. Set `web_username` and `web_password` under `substitutions` before compiling; do not use the example password on a deployed device. Use unique local credentials (or your own ESPHome secrets), and never expose the HTTP interface directly to the internet. HTTP is not encrypted.
+Authentication is disabled in the supplied YAML. Set `web_username` and `web_password` under `substitutions` before compiling; do not use the example password on a deployed device. Use unique local credentials (or your own ESPHome secrets), and never expose the HTTP interface directly to the internet. HTTP is not encrypted.
 
-If you intentionally prefer unauthenticated access on a trusted local network, comment out **all three lines** of the `auth` block in the `web_server` section:
+If you prefer authenticated access, uncomment out **all three lines** of the `auth` block in the `web_server` section:
 
 ~~~yaml
-  # auth:
-  #   username: "${web_username}"
-  #   password: "${web_password}"
+auth:
+  username: "${web_username}"
+  password: "${web_password}"
 ~~~
 
-Do not comment out only the username/password: ESPHome requires both when `auth:` is enabled. The two web credential substitutions can then be removed or commented out too. Without authentication, any client able to reach the ESP32 can view the exposed entities and operate the controls, including via its HTTP API. The native API encryption and encrypted ESPHome OTA are unaffected. Web firmware uploads and web log streaming are disabled.
+Do not uncomment out only the username/password: ESPHome requires both when `auth:` is enabled. Without authentication, any client able to reach the ESP32 can view the exposed entities and operate the controls, including via its HTTP API. The native API encryption and encrypted ESPHome OTA are unaffected. Web firmware uploads and web log streaming are disabled.
 
 #### Availability during an outage
 
