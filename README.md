@@ -1,4 +1,4 @@
-## Documentation updated on 11/12/2026
+## Documentation updated on 11/12/2026 — Local Web Dashboard added
 
 # EasyWallbox → ESPHome
 
