@@ -3,6 +3,8 @@ substitutions:
   wifi_ssid: "YOUR SSID"
   wifi_password: "YOUR PASSWORD"
   api_key: "YOURKEY"
+  web_username: "admin" # Optional if web authentication is disabled
+  web_password: "CHANGE_ME" # Optional if web authentication is disabled; set a unique password
   wallbox_mac: "xx:xx:xx:xx:xx:xx" # Wallbox Bluetooth MAC address
   wallbox_pin: "XXXX" # Wallbox Bluetooth PIN (explanations on how to obtain it are in the readme)
   dpm_default: "6"     # Default DPM threshold (house + EV consumption)
@@ -118,6 +120,31 @@ api:
                     root["raw_response"] = id(manual_reply).c_str();
               - lambda: |-
                   id(manual_busy) = false;
+
+web_server:
+  port: 80
+  version: 3
+  local: true
+  log: false
+  include_internal: false
+  ota: false # Web firmware uploads disabled; native encrypted OTA is unchanged
+  # Optional authentication: comment out the entire auth block (all three lines) to disable it.
+  auth:
+    username: "${web_username}" # Optional with auth block removed
+    password: "${web_password}" # Optional with auth block removed
+  sorting_groups:
+    - id: web_controls
+      name: "Charging Controls"
+      sorting_weight: 10
+    - id: web_status
+      name: "Live Status"
+      sorting_weight: 20
+    - id: web_session
+      name: "Charging Session"
+      sorting_weight: 30
+    - id: web_diagnostics
+      name: "Diagnostics & Maintenance"
+      sorting_weight: 40
 
 ota:
   - platform: esphome
@@ -597,48 +624,75 @@ text_sensor:
 
   - platform: template
     name: "Z-RAW Debug"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 70
     id: wallbox_raw_output
     entity_category: diagnostic
 
   - platform: template
     name: "Charge State"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 30
     id: wallbox_charge_state
 
   - platform: template
     name: "BLE Command Status"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 10
     id: wallbox_command_status
     entity_category: diagnostic
 
 binary_sensor:
   - platform: template
     name: "Connection"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 10
     id: wallbox_connected
     device_class: connectivity
 
   - platform: template
     name: "Charging"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 50
     id: car_charging
     device_class: battery_charging
 
   - platform: template
     id: charge_stopped
     name: "Charge Enabled"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 40
     device_class: power
     lambda: |-
       if (!id(dpm_state_fresh)) return {};
       return !id(dpm_is_zero);
   - platform: template
     name: "Car Connected"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 20
     id: car_connected
     device_class: plug
 
   - platform: template
     name: "DPM Active"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 90
     id: wallbox_dpm_enabled
     entity_category: diagnostic
 
   - platform: template
     name: "Telemetry Fresh"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 20
     id: wallbox_telemetry_fresh
     device_class: connectivity
     entity_category: diagnostic
@@ -646,6 +700,9 @@ binary_sensor:
 number:
   - platform: template
     name: "Charge power"
+    web_server:
+      sorting_group_id: web_controls
+      sorting_weight: 20
     id: wallbox_user_limit
     icon: "mdi:flash"
     unit_of_measurement: "kW"
@@ -669,6 +726,9 @@ number:
 
   - platform: template
     name: "Home limit -DPM-"
+    web_server:
+      sorting_group_id: web_controls
+      sorting_weight: 30
     id: wallbox_dpm_limit
     internal: ${not show_dpm_slider}
     icon: "mdi:flash"
@@ -696,6 +756,9 @@ number:
 switch:
   - platform: template
     name: "Start-Stop"
+    web_server:
+      sorting_group_id: web_controls
+      sorting_weight: 10
     id: wallbox_charge_switch
     restore_mode: DISABLED
     optimistic: false
@@ -736,8 +799,14 @@ switch:
 button:
   - platform: restart
     name: "Restart ESP32"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 90
   - platform: template
     name: "Refresh Data"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 80
     id: btn_sequenza_wallbox
     on_press:
       - script.execute: wallbox_request_user_limit
@@ -1028,6 +1097,9 @@ interval:
 sensor:
   - platform: template
     name: "Wallbox Offered Power"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 50
     id: wallbox_offered_power
     unit_of_measurement: "kW"
     device_class: power
@@ -1036,6 +1108,9 @@ sensor:
 
   - platform: template
     name: "Control Pilot Voltage"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 40
     id: wallbox_pilot_voltage
     unit_of_measurement: "V"
     accuracy_decimals: 1
@@ -1043,6 +1118,9 @@ sensor:
 
   - platform: template
     name: "Safe Current Limit"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 30
     id: wallbox_safe_limit
     unit_of_measurement: "A"
     accuracy_decimals: 1
@@ -1050,6 +1128,9 @@ sensor:
 
   - platform: template
     name: "Charging Power"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 60
     id: wallbox_power
     unit_of_measurement: "kW"
     accuracy_decimals: 2
@@ -1057,6 +1138,9 @@ sensor:
 
   - platform: template
     name: "House total power -DPM-"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 80
     id: wallbox_house_load
     unit_of_measurement: "kW"
     accuracy_decimals: 1
@@ -1080,6 +1164,9 @@ sensor:
 
   - platform: template
     name: "Session Energy"
+    web_server:
+      sorting_group_id: web_session
+      sorting_weight: 10
     id: wallbox_session_kwh
     update_interval: never
     unit_of_measurement: "kWh"
@@ -1090,6 +1177,9 @@ sensor:
 
   - platform: template
     name: "Session Duration"
+    web_server:
+      sorting_group_id: web_session
+      sorting_weight: 20
     id: wallbox_charge_minutes
     update_interval: never
     unit_of_measurement: "min"
@@ -1099,6 +1189,9 @@ sensor:
 
   - platform: template
     name: "Power set"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 70
     id: wallbox_power_set
     unit_of_measurement: "kW"
     accuracy_decimals: 2
@@ -1106,6 +1199,9 @@ sensor:
 
   - platform: template
     name: "Limit house power set -DPM-"
+    web_server:
+      sorting_group_id: web_status
+      sorting_weight: 100
     id: house_limit
     unit_of_measurement: "kW"
     accuracy_decimals: 2
@@ -1113,6 +1209,9 @@ sensor:
 
   - platform: uptime
     name: "Uptime"
+    web_server:
+      sorting_group_id: web_diagnostics
+      sorting_weight: 60
     entity_category: diagnostic
     update_interval: 1h
     filters:
