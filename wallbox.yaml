@@ -128,10 +128,10 @@ web_server:
   log: false
   include_internal: false
   ota: false # Web firmware uploads disabled; native encrypted OTA is unchanged
-  # Optional authentication: comment out the entire auth block (all three lines) to disable it.
-  auth:
-    username: "${web_username}" # Optional with auth block removed
-    password: "${web_password}" # Optional with auth block removed
+  # Optional authentication: uncomment out the entire auth block (all three lines) to enable it.
+  #auth:
+  #  username: "${web_username}" # Optional with auth block removed
+  #  password: "${web_password}" # Optional with auth block removed
   sorting_groups:
     - id: web_controls
       name: "Charging Controls"
