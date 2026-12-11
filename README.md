@@ -1,10 +1,10 @@
-## Documentation updated on 26/11/2026
+## Documentation updated on 11/12/2026
 
 # EasyWallbox → ESPHome
 
 Control the EasyWallbox charger (eSolutions Charging) via Bluetooth using ESPHome on an ESP32‑S3.
 
-This project integrates EasyWallbox into ESPHome and Home Assistant through a Bluetooth Low Energy (BLE) connection. It exposes charging controls, confirmed settings, current charging measurements and diagnostics.
+This project integrates EasyWallbox into ESPHome and Home Assistant through a Bluetooth Low Energy (BLE) connection. It exposes charging controls, confirmed settings, current charging measurements and diagnostics. A local web dashboard also provides direct access from a browser when Home Assistant is unavailable.
 
 ---
 
@@ -73,6 +73,8 @@ substitutions:
   wifi_ssid: "YOUR SSID"
   wifi_password: "YOUR PASSWORD"
   api_key: "YOURKEY"
+  web_username: "admin" # Optional if web authentication is disabled
+  web_password: "CHANGE_ME" # Optional if web authentication is disabled; set a unique password
   wallbox_mac: "xx:xx:xx:xx:xx:xx"
   wallbox_pin: "XXXX"
   dpm_default: "6"
@@ -80,21 +82,22 @@ substitutions:
   max_house_kw: "6"
   poll_interval_s: "30"
   telemetry_stale_s: "100"
-  show_dpm_slider: false  # true = visible in HA, false = internal only
+  show_dpm_slider: false  # true = visible in HA and web, false = internal only
 ~~~
 
 | Setting | Meaning |
 |---|---|
 | `wifi_ssid` / `wifi_password` | Wi-Fi credentials |
 | `api_key` | **Required** valid ESPHome native API encryption key (base64 encoded); do not leave the placeholder |
+| `web_username` / `web_password` | Local web dashboard credentials; replace the password placeholder with a unique password. Optional only if the entire `auth` block is disabled. |
 | `wallbox_mac` | BLE MAC address of your charger |
 | `wallbox_pin` | BLE authentication PIN from the charger QR label (`A:` field) |
 | `dpm_default` | Fallback household + vehicle power limit in kW when no previously valid DPM setting is available |
-| `max_charge_kw` | Maximum value of the `Charge power` Home Assistant slider, in kW |
+| `max_charge_kw` | Maximum value of the `Charge power` Home Assistant and web dashboard slider, in kW |
 | `max_house_kw` | Maximum value of the `Home limit -DPM-` slider, in kW |
 | `poll_interval_s` | Periodic BLE telemetry polling interval in seconds: **30** by default |
 | `telemetry_stale_s` | Seconds since the last valid AD telemetry response before readings are marked stale: **100** by default |
-| `show_dpm_slider` | Show (`true`) or hide (`false`) the DPM limit slider in Home Assistant (**false** by default) |
+| `show_dpm_slider` | Show (`true`) or hide (`false`) the DPM limit slider in Home Assistant and the web dashboard (**false** by default) |
 
 Choose the power limits based on the charger, installed wiring and supply contract. These UI limits do **not** replace proper electrical protection.
 
@@ -105,6 +108,44 @@ The bundled YAML also requires [encrypted OTA](https://esphome.io/components/ota
 ---
 
 ## Features
+
+### Local web dashboard (Home Assistant fallback)
+
+The firmware includes the ESPHome version 3 web server. Open **http://wallbox.local/** (if mDNS is available) or `http://<ESP32-IP>/` from a phone or computer on the same trusted local network. The web interface is embedded in the firmware (`local: true`), so no internet connection or Home Assistant server is needed to load it.
+
+The dashboard uses the same ESPHome entities and serialized BLE command logic as Home Assistant, organized into four groups:
+
+| Group | Contents |
+|---|---|
+| Charging Controls | Start-Stop, Charge power, optional Home limit -DPM- |
+| Live Status | BLE connection, car connection, charging state, charging power, confirmed settings and DPM measurements |
+| Charging Session | Session Energy and Session Duration |
+| Diagnostics & Maintenance | BLE command status, telemetry freshness, diagnostics, Refresh Data and Restart ESP32 |
+
+The normal DPM requirements and power limits apply equally to both interfaces. Use the confirmed settings and BLE command status to verify commands; the requested state alone is not confirmation from the charger. Internal entities remain hidden. Changing groups affects only the web layout, not Home Assistant. The standard ESPHome dashboard does not selectively hide otherwise exposed entities from the web alone.
+
+#### Web authentication (optional, recommended)
+
+Authentication is enabled in the supplied YAML. Set `web_username` and `web_password` under `substitutions` before compiling; do not use the example password on a deployed device. Use unique local credentials (or your own ESPHome secrets), and never expose the HTTP interface directly to the internet. HTTP is not encrypted.
+
+If you intentionally prefer unauthenticated access on a trusted local network, comment out **all three lines** of the `auth` block in the `web_server` section:
+
+~~~yaml
+  # auth:
+  #   username: "${web_username}"
+  #   password: "${web_password}"
+~~~
+
+Do not comment out only the username/password: ESPHome requires both when `auth:` is enabled. The two web credential substitutions can then be removed or commented out too. Without authentication, any client able to reach the ESP32 can view the exposed entities and operate the controls, including via its HTTP API. The native API encryption and encrypted ESPHome OTA are unaffected. Web firmware uploads and web log streaming are disabled.
+
+#### Availability during an outage
+
+- The ESP32, local Wi-Fi/network and BLE connection to the EasyWallbox must remain available.
+- The existing native API `reboot_timeout: 30min` is unchanged. If no native API client connects, the ESP32 can reboot every 30 minutes; web access does not reset that timer. The web interface and BLE connection will be briefly unavailable, and a pending command may be interrupted.
+- A restart of the ESP32 is not a restart of the charger. Charging continuity during ESP32 reboots and the web dashboard's resource usage and BLE coexistence still require hardware validation.
+- Home Assistant automations may overwrite manual settings when they resume.
+
+See the [ESPHome web server documentation](https://esphome.io/components/web_server/) for more information. The web dashboard is new and pending compilation and hardware validation.
 
 ### Charging control — DPM-enabled mode
 
@@ -117,10 +158,10 @@ The current Start-Stop logic **requires DPM to be installed and enabled**.
 - **The DPM-enable setting itself is not controlled by a switch in this firmware.** The `DPM Active` entity is a **read-only** diagnostic.
 ### Optional DPM Limit Slider
 
-The `show_dpm_slider` substitution controls whether the `Home limit -DPM-` slider is exposed to Home Assistant.
+The `show_dpm_slider` substitution controls whether the `Home limit -DPM-` slider is exposed to Home Assistant and the local web dashboard.
 
-- **`true`**: The slider is visible and allows manual adjustment of the household DPM power limit.
-- **`false`**: The slider remains internal to ESPHome and is not exposed to Home Assistant.
+- **`true`**: The slider is visible in both interfaces and allows manual adjustment of the household DPM power limit.
+- **`false`**: The slider remains internal to ESPHome and is not exposed to either interface.
 
 Hiding the slider does **not** disable DPM or affect charging control.
 
@@ -138,7 +179,7 @@ On the project owner's wallbox, native `$CMD,CHARGE,STOP,0` prevents a subsequen
 
 ### Requested state versus confirmed state
 
-The `Charge power`, `Home limit -DPM-` and `Start-Stop` controls update the Home Assistant interface immediately after a request. This is **not an acknowledgement** from the charger.
+The `Charge power`, `Home limit -DPM-` and `Start-Stop` controls update the requested state immediately after a request in either interface. This is **not an acknowledgement** from the charger.
 
 Use `Power set`, `Limit house power set -DPM-`, `Charge Enabled`, and `BLE Command Status` to check the subsequently reported state. In particular, `Charge Enabled` means **the last confirmed DPM limit is greater than zero**, not that the vehicle is drawing current. The separate `Charging` sensor describes the charger-reported charging state.
 
